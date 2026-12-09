@@ -1,0 +1,57 @@
+[
+  {
+    "action": "open-backup-review",
+    "data": {
+      "review": "standby-round-1",
+      "scope": "river-track",
+      "opened_at": 200,
+      "cutoff": 300,
+      "wait_budget": 30,
+      "probes_per_board": 100,
+      "boards": ["board-a", "board-b", "board-c"]
+    },
+    "expect": {
+      "review": "standby-round-1",
+      "quorum": 51,
+      "wait_budget": 30,
+      "pending_probes": 300
+    }
+  },
+  {
+    "action": "record-backup-receipt",
+    "data": {
+      "review": "standby-round-1",
+      "receipts": [
+        {"board": "board-a", "probe": 1, "received_at": 205},
+        {"board": "board-b", "probe": 1, "received_at": 220},
+        {"board": "board-c", "probe": 1, "received_at": 240}
+      ]
+    },
+    "expect": {
+      "recorded": 3,
+      "reused": 0,
+      "on_time": 3,
+      "late": 0
+    }
+  },
+  {
+    "action": "adjudicate-backup-review",
+    "data": {"review": "standby-round-1", "at": 300},
+    "expect": {
+      "backup_board": null,
+      "judged_now": true
+    }
+  },
+  {
+    "action": "adjudicate-backup-review",
+    "data": {"review": "standby-round-1", "at": 320},
+    "expect": {
+      "backup_board": null,
+      "judged_now": false
+    }
+  },
+  {
+    "action": "read-backup-review",
+    "data": {"review": "standby-round-1"}
+  }
+]

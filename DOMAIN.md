@@ -8,6 +8,20 @@
 
 `stage-scoreboard-program` 接收源清单并隔离坏行。`activate-scoreboard-program` 发布候选；`bind-display-controller` 注册来源；`ingest-scoreboard-frame` 保存按时间排序的上游快照。`choose-announcement-output` 会按活跃版本和当前来源生成排序及线上回执。`record-announcement-result` 将结果写回到原曝光。导出样本保留待报告、超过窗口未报告和已标注的区别。受信采集端提交同一时间基准的秒值。`decision-preview` 可供运营核对候选输入，再决定是否进入实际流量。
 
+## 慢回执备播复核
+
+正式看板截止后，运营在同一批入口上对候选看板发起慢回执复核。`open-backup-review` 开启一场复核，按看板预分配探针（默认每板 100 条），记录截止时刻 `cutoff`、等待上界 `wait_budget` 和法定多数 `quorum`；换批复核必须新开一场，重复使用场次名会被拒绝。`record-backup-receipt` 单条或批量登记回执，截止前收到记为 `on_time`，截止后收到记为 `late`，始终未回的探针保持 `pending`。
+
+`adjudicate-backup-review` 只允许在截止之后调用并给出系统裁决：备播看板、每块看板的备播看板卡片和落选原因。回执状态有明确边界：
+
+- 未回等待（`pending`）和晚到（`late`）都不能被记成已完成证据，完成数只统计 `on_time` 回执。
+- 看板不会只因尚有回执未到而失去资格：只要截止前完成数达到 `quorum` 且最大等待不超过 `wait_budget`，就保持候选资格，再按完成数、最大等待和看板名排序选出备播。
+- 落选原因区分 `below_quorum`（截止前完成数不足法定多数）与 `wait_exceeded`（全部或多数已回但最慢的准时回执超过等待上界）。
+- 同一场重试裁决不会新增另一份判断：首次裁决被冻结保存，之后同一入口反复调用只回传同一结果（`judged_now=false`）。
+- 截止后才到的反馈只标记为 `late`，不回滚、不改写本场已出判断；下一场通过 `prior_review` 继承这些晚到记录，晚到反馈只进入下一场。
+
+`read-backup-review` 查看实时看板卡片与冻结判断，`read-backup-receipt` 按键集分页读取回执台账。典型三看板百条场景中，甲仅 30 条在 5 秒内回复（70 条未回）因不足法定多数落选，乙 90 条在 20 秒内回复（10 条未回）仍当选，丙 100 条全在 40 秒回复但超过等待上界落选。
+
 ## 边界与退化
 
 - 旧固件无法证明声画同步，只允许人工台兜底。

@@ -151,3 +151,44 @@ Content-Type: application/json
   "max_lag_ms": 250,
   "cue": "last-lap"
 }
+
+###
+
+# Slow-receipt standby review: open one review with 100 probes per board.
+POST {{base}}/v1/actions/open-backup-review
+Content-Type: application/json
+
+{
+  "review": "standby-round-1",
+  "scope": "river-track",
+  "opened_at": 200,
+  "cutoff": 300,
+  "wait_budget": 30,
+  "probes_per_board": 100,
+  "boards": ["board-a", "board-b", "board-c"]
+}
+
+###
+
+# Record a batch of on-time receipts (board-b answers at 20s).
+POST {{base}}/v1/actions/record-backup-receipt
+Content-Type: application/json
+
+{
+  "review": "standby-round-1",
+  "receipts": [
+    {"board": "board-b", "probe": 1, "received_at": 220},
+    {"board": "board-b", "probe": 2, "received_at": 220}
+  ]
+}
+
+###
+
+# Adjudicate after the cutoff; repeating this returns the same frozen judgment.
+POST {{base}}/v1/actions/adjudicate-backup-review
+Content-Type: application/json
+
+{
+  "review": "standby-round-1",
+  "at": 300
+}
